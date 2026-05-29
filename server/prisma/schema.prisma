@@ -1,0 +1,90 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Frequency {
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+enum CompletionStatus {
+  COMPLETED
+  PARTIAL
+  DEFERRED
+  SKIPPED
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String
+  avatar    String?
+  bio       String?
+  timezone  String   @default("UTC")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  habits    Habit[]
+
+  @@map("users")
+}
+
+model Habit {
+  id             String    @id @default(cuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name           String
+  description    String?
+  color          String    @default("#7C3AED")
+  icon           String    @default("⭐")
+  frequency      Frequency @default(DAILY)
+  targetDays     Int[]     @default([0, 1, 2, 3, 4, 5, 6])
+  category       String    @default("General")
+  isArchived     Boolean   @default(false)
+  order          Int       @default(0)
+  scheduledStart String?
+  scheduledEnd   String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  completions    HabitCompletion[]
+
+  @@map("habits")
+}
+
+model HabitCompletion {
+  id             String           @id @default(cuid())
+  habitId        String
+  habit          Habit            @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  completedAt    DateTime
+  status         CompletionStatus @default(COMPLETED)
+  note           String?
+  reason         String?
+  scheduledStart String?
+  scheduledEnd   String?
+  actualStart    String?
+  actualEnd      String?
+  duration       Int?
+  createdAt      DateTime         @default(now())
+
+  @@unique([habitId, completedAt])
+  @@map("habit_completions")
+}
+
+model HabitTemplate {
+  id          String    @id @default(cuid())
+  name        String
+  description String?
+  icon        String    @default("⭐")
+  color       String    @default("#7C3AED")
+  category    String
+  frequency   Frequency @default(DAILY)
+  targetDays  Int[]     @default([0, 1, 2, 3, 4, 5, 6])
+
+  @@map("habit_templates")
+}
